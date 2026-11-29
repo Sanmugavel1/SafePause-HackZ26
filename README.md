@@ -199,6 +199,7 @@ python3 replay.py
 - **One-shot scams** (a single payment during a fake KYC call or a cloned-voice "relative") are caught only 35-40% of the time.
 - Device signals need an update to the bank's app SDK; SMS/WhatsApp delivery is stood in by a demo inbox.
 - The receiving-account details in the officer console are **demo data**.
+- `GET /api/state` is open without login because it drives the demo screens; in a bank each screen would get its own authenticated, role-scoped API.
 - The prototype runs on Python's built-in HTTP server with SQLite and plain HTTP on localhost; a bank deployment needs its own infrastructure, TLS, SSO and key management.
 - A silent hold needs clear customer consent at account opening and regulatory approval.
 
