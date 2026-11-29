@@ -77,7 +77,7 @@ const SCN = {
         "The account details arrive on WhatsApp. She pastes them and confirms with her PIN.", ["p-app"]);
     await W("f-app").autoPay("scam1", 2500); await sleep(800);
     if (r !== RUN) return;
-    cap("Digital arrest &middot; 4/8", "SafePause scores the payment in about 25 ms. It is risky, so it is paused.",
+    cap("Digital arrest &middot; 4/8", "SafePause scores the payment in about 14 ms. It is risky, so it is paused.",
         "Her screen only says <b>processing</b>. The scammer listening on the call hears nothing unusual.", ["p-app", "p-pipe"]); await sleep(11000);
     if (r !== RUN) return;
     cap("Digital arrest &middot; 5/8", "Arun gets a message: do you know about this payment?",
