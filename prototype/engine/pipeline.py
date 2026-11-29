@@ -11,6 +11,7 @@ pause always ends in release unless a person (family member or bank officer)
 says stop.
 """
 import json, math, os, sqlite3, threading, time, uuid
+from contextlib import contextmanager
 from engine import security as SEC
 
 HERE = os.path.dirname(__file__)
@@ -68,6 +69,28 @@ def conn():
         CON = db()
     return CON
 
+_TXN = 0
+def commit():
+    """Commit now, unless we are inside txn(): then the whole unit commits once at the end."""
+    if _TXN == 0:
+        conn().commit()
+
+@contextmanager
+def txn():
+    """One atomic transaction: a payment, its alert and all its audit-log rows are saved together or not at all."""
+    global _TXN
+    with LOCK:
+        _TXN += 1
+        try:
+            yield
+        except BaseException:
+            _TXN -= 1
+            if _TXN == 0: conn().rollback()
+            raise
+        else:
+            _TXN -= 1
+            if _TXN == 0: conn().commit()
+
 def log(kind, payment_id, msg, data=None, ms=None):
     """Append-only audit log. Each row carries an HMAC-SHA256 chained to the previous row (see security.py)."""
     with LOCK:
@@ -78,7 +101,7 @@ def log(kind, payment_id, msg, data=None, ms=None):
         mac = SEC.chain(prev, SEC.row_text(ts, kind, payment_id, msg, d, ms))
         c.execute("insert into events(ts,kind,payment_id,msg,data,ms,prev,mac) values(?,?,?,?,?,?,?,?)",
                   (ts, kind, payment_id, msg, d, ms, prev, mac))
-        c.commit()
+        commit()
 
 def contact_is_new(tc):
     return tc is not None and now() - (tc["added_ts"] or 0) < COOL_OFF_H * 3600 / DEMO_SPEED
@@ -172,7 +195,7 @@ def decide(p, x, cust, amount):
 # ---------------------------------------------------------------- 4-6. act
 def submit(customer_id, req):
     t0 = time.perf_counter()
-    with LOCK:
+    with LOCK, txn():
         c = conn()
         cust = dict(c.execute("select * from customers where id=?", (customer_id,)).fetchone())
         pid = "PAY-" + uuid.uuid4().hex[:6].upper()
@@ -200,7 +223,6 @@ def submit(customer_id, req):
                    status, json.dumps(reasons), json.dumps(x), limit, rule))
         c.execute("insert or ignore into payees(customer_id,account,name,first_paid_ts) values(?,?,?,?)",
                   (customer_id, req["account"], req["name"], now()))
-        c.commit()
         t4 = time.perf_counter()
         label = {"low": "Low risk: pay now", "medium": f"Medium risk: silent pause up to {PAUSE_MIN} min",
                  "high": f"High risk: hold up to {HOLD_MIN // 60} h for a bank officer"}[tier]
@@ -214,7 +236,6 @@ def submit(customer_id, req):
             if tc:
                 c.execute("insert into alerts(payment_id,contact_id,ts,status,exp,fails) values(?,?,?,'sent',?,0)",
                           (pid, tc["id"], now(), limit))
-                c.commit()
                 log("alert", pid, f"Alert sent to {tc['name']} ({tc['relation']}) by SMS and WhatsApp, "
                                   "with a signed one-time reply link that expires with the pause")
             if tier == "high":

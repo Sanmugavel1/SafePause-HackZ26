@@ -111,7 +111,7 @@ Open **http://localhost:8600** at 1920 x 1080 and click a scenario:
 
 | Scenario | What you will see |
 |---|---|
-| **Digital arrest** (Kamala, 74) | FD closed yesterday, on a call with "CBI". She pastes account details and pays ₹4.8 lakh. Held in ~25 ms, the app says "processing", her son is asked and says No, the officer sees the reasons and an 11-day-old receiving account, calls her, stops it. Money back. |
+| **Digital arrest** (Kamala, 74) | FD closed yesterday, on a call with "CBI". She pastes account details and pays ₹4.8 lakh. Held in milliseconds, the app says "processing", her son is asked and says No, the officer sees the reasons and an 11-day-old receiving account, calls her, stops it. Money back. |
 | **Fake investment** (Rahul, 29) | No phone call. A ₹1,200 "profit" arrives from a stranger, then he pays ₹10,000 to a new account. Stopped at the first payment. |
 | **Genuine payment** | Rahul books a bike: ₹45,000 to a new dealer. Paid instantly, no pop-up. |
 | **Security attacks** | Forged family replies (rejected, link locked), release without login (refused), a lone officer releasing ₹4.8 lakh (maker-checker request; self-approval refused), insider log edit (detected). |
@@ -141,6 +141,20 @@ Open **http://localhost:8600** at 1920 x 1080 and click a scenario:
 | `POST /api/officer` | Officer decision (`release` or `stop`), bearer token required |
 | `GET /api/audit/verify` | Re-checks the HMAC chain over the whole audit log |
 | `GET /api/state` | Everything the screens show |
+
+### Measured performance
+
+Measured with [`prototype/tests/bench.py`](prototype/tests/bench.py) on a student laptop (Intel Core i5-8365U, 8 threads, Python 3.10, SQLite); raw output in [`prototype/tests/bench_results.json`](prototype/tests/bench_results.json).
+
+| Path | p50 | p95 | p99 | Throughput |
+|---|---|---|---|---|
+| Full payment: HTTP + signals + score + decision + durable SQLite commit + HMAC-chained audit log (1,000 payments, sequential) | 13.6 ms | 15.9 ms | 17.0 ms | ~79 payments/s, one client |
+| Decision logic only (signals, score, rules, inside the server) | 2.7 ms | 3.8 ms | | |
+| Scoring API only, nothing stored (5,000 requests, 8 parallel clients) | 6.7 ms | 12.3 ms | | ~1,090 requests/s |
+
+Each payment, its alert and all its audit-log entries are written in **one atomic transaction**, so a crash can never leave a payment without its audit trail. After the run the audit chain verifies intact. The single SQLite writer is the throughput limit of this prototype; a bank deployment would use its own database.
+
+Run it yourself: `cd prototype && python3 tests/bench.py`
 
 ---
 
