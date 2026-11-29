@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+prototype/.keys
+prototype/safepause.db
+sim/data/
+node_modules/
