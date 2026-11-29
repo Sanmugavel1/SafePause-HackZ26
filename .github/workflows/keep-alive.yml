@@ -1,0 +1,22 @@
+name: keep-live-demo-awake
+
+# Render's free plan sleeps after 15 minutes without visitors. This visits a static page every 5 minutes
+# so judges never wait for a cold start. It does not change any demo data.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Visit the live demo
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 https://safepause-hackz26.onrender.com/pipeline.html) && echo "HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          exit 1
