@@ -1,0 +1,192 @@
+1
+00:00:02,020 --> 00:00:05,586
+Hello everyone, we are team 226: Secure Transfer
+
+2
+00:00:05,586 --> 00:00:08,680
+from Madras Institute of Technology.
+
+3
+00:00:08,680 --> 00:00:12,480
+This is SafePause, our entry for HackZ'26.
+
+4
+00:00:12,480 --> 00:00:17,260
+In 2025, India reported 28 lakh cyber fraud complaints.
+
+5
+00:00:17,260 --> 00:00:19,747
+In most scams, the real customer is coached
+
+6
+00:00:19,747 --> 00:00:21,960
+into paying with their own PIN.
+
+7
+00:00:21,960 --> 00:00:24,920
+So normal fraud checks see nothing wrong.
+
+8
+00:00:24,960 --> 00:00:28,899
+SafePause scores every payment in milliseconds, only
+
+9
+00:00:28,899 --> 00:00:32,913
+risky ones are held silently, a trusted family member
+
+10
+00:00:32,913 --> 00:00:36,380
+is asked and a bank officer decides.
+
+11
+00:00:36,380 --> 00:00:40,481
+Here is our working prototype with a demo customer called
+
+12
+00:00:40,481 --> 00:00:44,726
+Kamala, 74 years old, has been kept on a call by a fake CBI
+
+13
+00:00:44,726 --> 00:00:48,620
+officer, her son Arun is a trusted contact.
+
+14
+00:00:48,820 --> 00:00:52,878
+On the call, she is told to send 4.8 lakh rupees
+
+15
+00:00:52,878 --> 00:00:57,060
+to a so-called RBI safe custody account.
+
+16
+00:00:57,480 --> 00:01:00,549
+SafePause flags it in 14 milliseconds and
+
+17
+00:01:00,549 --> 00:01:03,260
+her app just says processing.
+
+18
+00:01:03,260 --> 00:01:06,820
+So the scammer on the line hears nothing unusual.
+
+19
+00:01:07,540 --> 00:01:10,192
+Arun gets a signed message asking if he
+
+20
+00:01:10,192 --> 00:01:13,440
+knows about the payment, he says no.
+
+21
+00:01:14,620 --> 00:01:16,949
+Then the case goes to a bank officer
+
+22
+00:01:16,949 --> 00:01:19,580
+with the reasons in plain words.
+
+23
+00:01:19,580 --> 00:01:23,840
+The officer calls Kamala on a registered mobile number.
+
+24
+00:01:24,780 --> 00:01:26,971
+The payment is completely stopped and the
+
+25
+00:01:26,971 --> 00:01:29,320
+money is back in her account.
+
+26
+00:01:30,900 --> 00:01:34,460
+So the scammers will attack the safety steps too.
+
+27
+00:01:34,460 --> 00:01:39,020
+So we built a security layer, here are the four live attacks.
+
+28
+00:01:39,020 --> 00:01:42,473
+The first one will be a forged "yes" reply, without
+
+29
+00:01:42,473 --> 00:01:45,587
+the bank's secret key, it cannot be signed and
+
+30
+00:01:45,587 --> 00:01:48,840
+after the three tries, the link locks.
+
+31
+00:01:48,840 --> 00:01:51,650
+The second one will be releasing the money
+
+32
+00:01:51,650 --> 00:01:54,940
+without an officer login, will be refused.
+
+33
+00:01:54,940 --> 00:01:58,096
+The third one, a bribed officer releases it alone.
+
+34
+00:01:58,096 --> 00:02:00,999
+Above 2 lakh rupees that is only a request and
+
+35
+00:02:00,999 --> 00:02:03,460
+approving their own request is refused.
+
+36
+00:02:03,460 --> 00:02:07,067
+And the final one, an insider edits the audit log,
+
+37
+00:02:07,067 --> 00:02:10,386
+every entry is chained with HMAC, so the check
+
+38
+00:02:10,386 --> 00:02:14,000
+finds the exact entry that was changed.
+
+39
+00:02:15,780 --> 00:02:18,597
+Every threat is mapped with STRIDE and the 12
+
+40
+00:02:18,597 --> 00:02:21,414
+automated attack tests run on GitHub on every
+
+41
+00:02:21,414 --> 00:02:24,280
+push and all of them were passed.
+
+42
+00:02:26,020 --> 00:02:29,347
+In our simulation on synthetic data, SafePause
+
+43
+00:02:29,347 --> 00:02:32,529
+stops 83% of scam money while delaying under
+
+44
+00:02:32,529 --> 00:02:35,540
+half a percent of genuine payments.
+
+45
+00:02:35,540 --> 00:02:39,100
+The next is a shadow pilot with a real bank.
+
+46
+00:02:40,320 --> 00:02:42,963
+SafePause: pause only the risky payments
+
+47
+00:02:42,963 --> 00:02:45,420
+and protect the pause itself.
+
+48
+00:02:45,420 --> 00:02:47,240
+So thank you.
+

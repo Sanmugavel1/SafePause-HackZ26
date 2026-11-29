@@ -10,12 +10,17 @@ Built for **HackZ'26** (CSEA, College of Engineering Guindy), Track 01: FinTech,
 
 **This is a complete working engine, not a mock-up.** Every payment in the demo runs through the real code in this repository: signals, trained model, decision rules, signed trusted-contact links, authenticated officer console with maker-checker, and a hash-chained audit log. It is not connected to a real bank, so bank and phone data are simulated; a shadow pilot is the next step.
 
+[![Watch the 2:48 SafePause live demo on YouTube](docs/images/video_thumbnail.png)](https://youtu.be/0lEQEJ4mqQo)
+
+**[Watch the 2:48 live demo on YouTube](https://youtu.be/0lEQEJ4mqQo)**: a ₹4.8 lakh digital-arrest payment stopped, then four live attacks on SafePause's own safety steps.
+
 ![SafePause live demo: an insider attack is caught by the audit-log check](docs/images/security_attacks_demo.png)
 *Live prototype during the "Security attacks" scenario: forged approvals rejected, a lone officer's release turned into a maker-checker request, and an edited log entry detected.*
 
 | | |
 |---|---|
 | **Pitch deck** | [docs/SafePause_HackZ26_deck.pdf](docs/SafePause_HackZ26_deck.pdf) |
+| **Demo video (2:48, voice + captions)** | [youtu.be/0lEQEJ4mqQo](https://youtu.be/0lEQEJ4mqQo) ([captions .srt](docs/video/SafePause_HackZ26_captions.srt)) |
 | **Run it yourself** | `cd prototype && python3 server.py`, then open http://localhost:8600 (Python 3 standard library only, no installs) |
 | **Run the attack tests** | `cd prototype && python3 -m unittest -v tests.test_security` (12 tests, also run on every push by GitHub Actions) |
 | **Every number, with its source** | [research/RESEARCH_NOTES.md](research/RESEARCH_NOTES.md) |
