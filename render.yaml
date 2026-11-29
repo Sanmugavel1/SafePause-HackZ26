@@ -1,0 +1,17 @@
+# Render Blueprint: one free web service running the SafePause prototype (Python standard library only).
+services:
+  - type: web
+    name: safepause-hackz26
+    runtime: python
+    plan: free
+    buildCommand: echo "no dependencies to install"
+    startCommand: cd prototype && python3 server.py
+    healthCheckPath: /pipeline.html
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DEMO_MODE        # keeps the demo controls (reset, scenarios) on for judges
+        value: "1"
+      - key: DEMO_SPEED       # 1 real second = 1 demo minute
+        value: "60"
