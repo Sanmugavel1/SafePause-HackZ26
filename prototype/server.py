@@ -20,6 +20,9 @@ API:
     POST /api/reset          reseed the demo data
     POST /api/score          {customer_id, ...} -> score only, nothing stored (for integration tests)
 
+Demo rooms: every browser gets its own private copy of the demo (cookie sp_room), so several judges can
+    click at once. Add ?room=CODE to any page to join a room from another device. ROOMS=0 turns this off.
+
 Security (HackZ'26, see engine/security.py):
     POST /api/officer/login  {officer_id, pin} -> {token}; /api/officer and /api/call need "Authorization: Bearer <token>"
     POST /api/contact        {link, answer}: link is the HMAC-signed one-time link from the family member's SMS
@@ -29,7 +32,8 @@ Security (HackZ'26, see engine/security.py):
 Demo officers: OFF-101 / PIN 4821 and OFF-102 / PIN 7356 (demo data only).
     Maker-checker: an officer release of Rs 2,00,000 or more needs a second, different officer to approve.
 """
-import hashlib, json, os, sys, threading, time
+import hashlib, json, os, re, secrets, sys, threading, time
+from http.cookies import SimpleCookie
 from urllib.parse import urlparse, parse_qs
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
@@ -38,7 +42,9 @@ sys.path.insert(0, HERE)
 from engine import pipeline as P
 from engine import security as SEC
 DEMO_MODE = os.environ.get("DEMO_MODE", "1") == "1"
-SESSIONS = {}          # sha256(token) -> (officer_id, expiry)
+ROOMS_ON = os.environ.get("ROOMS", "1") == "1"   # private demo room per browser (see engine/pipeline.py)
+ROOM_RE = re.compile(r"^[A-Za-z0-9]{4,24}$")
+SESSIONS = {}          # sha256(token) -> (officer_id, expiry, room)
 
 SCHEMA = """
 drop table if exists customers; drop table if exists payees; drop table if exists payments;
@@ -75,7 +81,8 @@ def seed():
     c.execute("insert into officers(id,name,pin_salt,pin_hash) values('OFF-101','Officer A (demo)',?,?)", (salt, h))
     salt, h = SEC.hash_pin("7356")
     c.execute("insert into officers(id,name,pin_salt,pin_hash) values('OFF-102','Officer B (demo)',?,?)", (salt, h))
-    SESSIONS.clear()
+    for k in [k for k, v in SESSIONS.items() if v[2] == P.current_room()]:   # log out this room's officers only
+        del SESSIONS[k]
     # Kamala: fixed deposit of Rs 18 lakh closed yesterday (money now in savings), as in published digital-arrest cases
     c.execute("insert into fd_events values(1,?,1800000)", (t - 0.8 * day,))
     known = {1: [("Apollo Pharmacy Adyar", "50200011112222"), ("TNPDCL Electricity", "TNEB0042113"),
@@ -127,14 +134,54 @@ class H(SimpleHTTPRequestHandler):
         auth = self.headers.get("Authorization", "")
         tok = auth[7:] if auth.startswith("Bearer ") else ""
         s = SESSIONS.get(SEC.token_hash(tok)) if tok else None
-        if not s or s[1] < time.time():
+        if not s or s[1] < time.time() or s[2] != P.current_room():
             return None
         return s[0]
 
+    def end_headers(self):
+        if getattr(self, "_new_cookie", None):
+            self.send_header("Set-Cookie", f"sp_room={self._new_cookie}; Path=/; Max-Age=86400; SameSite=Lax")
+        super().end_headers()
+
+    def _room(self):
+        """?room=CODE joins a room (e.g. a judge's phone); otherwise the browser's cookie; a new page visit without
+        one gets a fresh private room. API calls with no room use the shared default room (tests, scripts)."""
+        self._new_cookie = None
+        if not ROOMS_ON:
+            return P.DEFAULT_ROOM
+        u = urlparse(self.path)
+        q = parse_qs(u.query).get("room", [""])[0]
+        if ROOM_RE.match(q):
+            self._new_cookie = q
+            return q
+        ck = SimpleCookie(self.headers.get("Cookie", "")).get("sp_room")
+        if ck and ROOM_RE.match(ck.value):
+            return ck.value
+        if not u.path.startswith("/api/"):
+            self._new_cookie = secrets.token_hex(3).upper()      # 6 characters, easy to read out
+            return None                                          # created lazily on the first API call
+        return P.DEFAULT_ROOM
+
     def do_GET(self):
+        r = self._room()
+        if r is None or not urlparse(self.path).path.startswith("/api/"):
+            return super().do_GET()                              # static pages: no room work (keeps pings cheap)
+        P.create_room(r, seed)
+        P.touch(r)
+        with P.room(r):
+            return self._get()
+
+    def do_POST(self):
+        r = self._room() or P.DEFAULT_ROOM
+        P.create_room(r, seed)
+        P.touch(r)
+        with P.room(r):
+            return self._post()
+
+    def _get(self):
         u = urlparse(self.path)
         if u.path == "/api/state":
-            return self._json(state())
+            return self._json(dict(state(), room=P.current_room()))
         if u.path == "/api/audit/verify":
             with P.LOCK:
                 v = SEC.verify_log(P.conn())
@@ -148,9 +195,9 @@ class H(SimpleHTTPRequestHandler):
             with P.LOCK:
                 rows = P.conn().execute("select * from alerts where contact_id=? and status='sent'", (cid,)).fetchall()
                 return self._json({str(r["id"]): P.reply_link(r) for r in rows})
-        return super().do_GET()
+        return self._json(dict(error="not found"), 404)
 
-    def do_POST(self):
+    def _post(self):
         try:
             b = self._body()
             if self.path == "/api/pay":
@@ -239,7 +286,7 @@ def _login_impl(b):
             return dict(ok=False, error="wrong ID or PIN"), 401
         c.execute("update officers set fails=0 where id=?", (oid,)); c.commit()
     tok, h = SEC.new_session()
-    SESSIONS[h] = (oid, time.time() + SEC.SESSION_SECONDS)
+    SESSIONS[h] = (oid, time.time() + SEC.SESSION_SECONDS, P.current_room())
     P.log("security", None, f"Officer {oid} logged in (session 30 min)")
     return dict(ok=True, token=tok, officer=oid, name=o["name"]), 200
 
@@ -270,7 +317,8 @@ def state():
             fd=q("select * from fd_events order by ts desc"))
 
 if __name__ == "__main__":
-    seed()
+    with P.room(P.DEFAULT_ROOM):
+        seed()
     threading.Thread(target=P.timer_loop, daemon=True).start()
     port = int(os.environ.get("PORT", "8600"))
     print(f"SafePause prototype on http://localhost:{port}  (DEMO_SPEED={P.DEMO_SPEED})")

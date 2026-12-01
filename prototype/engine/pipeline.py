@@ -62,12 +62,78 @@ def db():
     con.row_factory = sqlite3.Row
     return con
 
-CON = None
+# ---------------------------------------------------------------- demo rooms
+# Each visitor (browser) gets a private in-memory copy of the demo, so judges clicking at the same time never
+# see each other's payments. The "default" room is the on-disk database (tests, benchmarks, API callers).
+DEFAULT_ROOM = "default"
+ROOM_TTL = float(os.environ.get("ROOM_TTL_MIN", "120")) * 60     # idle rooms are dropped after this
+MAX_ROOMS = int(os.environ.get("MAX_ROOMS", "100"))
+ROOMS = {}                       # name -> {"con": sqlite3.Connection, "last": last-used time}
+_CUR = threading.local()
+
+def current_room():
+    return getattr(_CUR, "room", DEFAULT_ROOM)
+
+@contextmanager
+def room(name):
+    """Run the block against one room's database (per thread)."""
+    prev = current_room()
+    _CUR.room = name
+    try:
+        yield
+    finally:
+        _CUR.room = prev
+
+def room_exists(name):
+    return name in ROOMS
+
+def touch(name):
+    with LOCK:
+        if name in ROOMS:
+            ROOMS[name]["last"] = now()
+
+def _open_room(name):
+    if name == DEFAULT_ROOM:
+        con = db()
+    else:
+        con = sqlite3.connect(":memory:", check_same_thread=False)
+        con.row_factory = sqlite3.Row
+        others = [r for r in ROOMS if r != DEFAULT_ROOM]
+        if len(others) >= MAX_ROOMS:              # full: drop the least recently used visitor room
+            drop_room(min(others, key=lambda r: ROOMS[r]["last"]))
+    ROOMS[name] = dict(con=con, last=now())
+    return con
+
+def drop_room(name):
+    with LOCK:
+        e = ROOMS.pop(name, None)
+        if e:
+            e["con"].close()
+
+def drop_idle_rooms():
+    with LOCK:
+        for r in [r for r, e in ROOMS.items() if r != DEFAULT_ROOM and now() - e["last"] > ROOM_TTL]:
+            drop_room(r)
+
+def create_room(name, seed_fn):
+    """Open a fresh room and fill it with demo data. Returns True if it was new."""
+    with LOCK:
+        if name in ROOMS:
+            return False
+        _open_room(name)
+        with room(name):
+            seed_fn()
+        return True
+
 def conn():
-    global CON
-    if CON is None:
-        CON = db()
-    return CON
+    with LOCK:
+        name = current_room()
+        e = ROOMS.get(name)
+        if e:
+            return e["con"]
+        if name == DEFAULT_ROOM:
+            return _open_room(name)
+        raise KeyError(f"demo room {name} has expired; reload the page")
 
 _TXN = 0
 def commit():
@@ -345,15 +411,25 @@ def contact_reply(link, answer):
         return dict(ok=True)
 
 def timer_loop():
+    n = 0
     while True:
         time.sleep(1)
-        try:
-            with LOCK:
-                due = conn().execute("select id,tier from payments where status in ('paused','held') and release_at<?",
-                                     (now(),)).fetchall()
-            for d in due:
-                resolve(d["id"], "release", "timer",
-                        "Nobody objected within the pause window" if d["tier"] == "medium"
-                        else "Hold time ended without an officer decision; released and flagged for follow-up")
-        except Exception as e:      # keep the loop alive in a demo
-            print("timer error", e)
+        n += 1
+        if n % 60 == 0:
+            drop_idle_rooms()
+        with LOCK:
+            names = list(ROOMS)
+        for name in names:
+            try:
+                with room(name):
+                    with LOCK:
+                        if name not in ROOMS:
+                            continue
+                        due = conn().execute("select id,tier from payments where status in ('paused','held') "
+                                             "and release_at<?", (now(),)).fetchall()
+                    for d in due:
+                        resolve(d["id"], "release", "timer",
+                                "Nobody objected within the pause window" if d["tier"] == "medium"
+                                else "Hold time ended without an officer decision; released and flagged for follow-up")
+            except Exception as e:      # keep the loop alive in a demo
+                print("timer error", name, e)

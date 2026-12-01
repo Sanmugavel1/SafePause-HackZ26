@@ -234,5 +234,6 @@ async function reset() { await api("/api/reset", {}); lastPay = null; setCall(fa
 setInterval(() => document.getElementById("clk").textContent = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }), 1000);
 poll(st => { S = st; render(); });
 </script>
+<script src="room.js"></script>
 </body>
 </html>

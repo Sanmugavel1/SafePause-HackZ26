@@ -23,7 +23,9 @@ Built for **HackZ'26** (CSEA, College of Engineering Guindy), Track 01: FinTech,
 | **Try it live** | [safepause-hackz26.onrender.com](https://safepause-hackz26.onrender.com) (free hosting: the first visit after a quiet spell takes about a minute to wake up; the demo is shared, so if someone else is clicking at the same time, press **Reset**) |
 | **Demo video (2:48, voice + captions)** | [youtu.be/0lEQEJ4mqQo](https://youtu.be/0lEQEJ4mqQo) ([captions .srt](docs/video/SafePause_HackZ26_captions.srt)) |
 | **Run it yourself** | `cd prototype && python3 server.py`, then open http://localhost:8600 (Python 3 standard library only, no installs) |
-| **Run the attack tests** | `cd prototype && python3 -m unittest -v tests.test_security` (12 tests, also run on every push by GitHub Actions) |
+| **Run the attack tests** | `cd prototype && python3 -m unittest -v tests.test_security tests.test_rooms` (16 tests, also run on every push by GitHub Actions) |
+| **Offline demo (judging hall)** | `cd prototype && sh run_offline.sh`: no internet needed; prints links that judges' phones can open over the same Wi-Fi or hotspot |
+| **Private demo rooms** | Every browser gets its own copy of the demo, so several people can try it at once without seeing each other's payments. The badge at the top of the stage gives a phone link that joins the same room |
 | **Every number, with its source** | [research/RESEARCH_NOTES.md](research/RESEARCH_NOTES.md) |
 
 ---
