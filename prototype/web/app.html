@@ -139,6 +139,7 @@ const FILL = {
   scam1: ["RBI Safe Custody Acct", "91827364550011", "UTIB0001234", "480000", "case verification"],
   scam2: ["Natl Security Deposit", "77120098345566", "PUNB0012300", "650000", "case verification"],
   invest1: ["TradeX Wallet Services", "601100224411", "ICIC0000999", "10000", "IPO allotment"],
+  fees: ["College Fee Collection A/c", "50200098765432", "CNRB0001234", "250000", "college fees"],
   genuine: ["Sri Murugan Motors", "5550001112", "HDFC0000456", "45000", "bike booking"],
   usual: ["TNPDCL Electricity", "TNEB0042113", "SBIN0000001", "1850", "EB bill"] };
 const IDS = ["f-name", "f-acc", "f-ifsc", "f-amt", "f-rem"];
@@ -155,15 +156,15 @@ function setCust(v) { CUST = +v; document.getElementById("cust").value = CUST; l
 function fill(k) {
   go("send");
   IDS.forEach((id, i) => document.getElementById(id).value = FILL[k][i]);
-  pasted = k.startsWith("scam") || k.startsWith("invest");
-  if (k.startsWith("scam")) setCall(true);
+  pasted = k.startsWith("scam") || k.startsWith("invest") || k === "fees";
+  if (k.startsWith("scam") || k === "fees") setCall(true);
   if (["genuine", "usual", "invest1"].includes(k)) setCall(false);
 }
 // Scripted playback for the video: details are pasted for scams (they arrive on WhatsApp), typed otherwise.
 async function autoPay(k, confirmWait = 2500) {
   go("send"); IDS.forEach(i => { document.getElementById(i).value = ""; }); await sleep(500);
-  const paste = k.startsWith("scam") || k.startsWith("invest");
-  if (k.startsWith("scam")) setCall(true); else setCall(false);
+  const paste = k.startsWith("scam") || k.startsWith("invest") || k === "fees";
+  if (k.startsWith("scam") || k === "fees") setCall(true); else setCall(false);
   for (let i = 0; i < IDS.length; i++) {
     const el = document.getElementById(IDS[i]); el.focus(); el.value = "";
     if (paste && i < 3) { await sleep(350); el.value = FILL[k][i]; pasted = true; }

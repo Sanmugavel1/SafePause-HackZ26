@@ -32,6 +32,7 @@
     <button class="main" onclick="play('arrest')">&#9654; Digital arrest</button>
     <button onclick="play('invest')">&#9654; Fake investment</button>
     <button onclick="play('genuine')">&#9654; Genuine payments</button>
+    <button onclick="play('emergency')">&#9654; Real emergency</button>
     <button onclick="play('all')">&#9654; Full video run</button>
     <button onclick="play('attack')">&#9654; Security attacks</button>
     <button onclick="resetAll()">Reset</button>
@@ -151,6 +152,20 @@ const SCN = {
     cap("Security &middot; 5/5", `Attack 4: an insider rewrites the log to hide the failed release. Before: ${v1.checked} entries, chain OK.`,
         `After: check fails at entry #${v2.first_bad}, \"${v2.why}\". Every entry is chained with HMAC-SHA256.`, ["p-pipe"]); await sleep(9000);
   },
+  async emergency(r) {
+    W("f-app").setCust(1); W("f-app").setCall(false); $("h-app").innerHTML = "1 &middot; Kamala's bank app";
+    $("h-con").innerHTML = "2 &middot; Son's phone (trusted contact)";
+    cap("Real emergency &middot; 1/3", "Same Kamala, a genuine payment that looks risky: her grandson's &#8377;2.5 lakh college fee is due today.",
+        "The college office is on the phone and sends the account details, so she pastes them. To a rule, this looks like a scam.", ["p-app"]);
+    await W("f-app").autoPay("fees", 1500); await sleep(800);
+    if (r !== RUN) return;
+    cap("Real emergency &middot; 2/3", "Paused silently, like the scam. But this time Arun knows about it.",
+        "He taps <b>Yes, I know</b> on the signed link.", ["p-con", "p-pipe"]); await sleep(6500);
+    const a = await latestAlert(); if (a) await W("f-con").reply(a.id, "expected"); await sleep(2500);
+    if (r !== RUN) return;
+    cap("Real emergency &middot; 3/3", "Released at once. No branch visit, no officer, no 1-hour wait.",
+        "A blanket delay would hold every payment like this. SafePause asks the one person who knows.", ["p-app", "p-pipe"]); await sleep(7000);
+  },
   async genuine(r) {
     await post("/api/reset"); W("f-app").setCust(2); W("f-app").setCall(false); $("h-app").innerHTML = "1 &middot; Rahul's bank app";
     cap("Genuine payments &middot; 1/2", "Rahul books a new bike: &#8377;45,000 to a dealer he has never paid before.",
@@ -169,6 +184,8 @@ async function play(name) {
     await SCN.arrest(r); if (r !== RUN) return;
     await SCN.invest(r); if (r !== RUN) return;
     await SCN.genuine(r); if (r !== RUN) return;
+    await post("/api/reset"); await sleep(800);
+    await SCN.emergency(r); if (r !== RUN) return;
     cap("SafePause", "Pause only the risky payments. Don't tip off the scammer. Let a person decide.",
         "Prototype: Python + SQLite, same model as our simulation. 83% of scam money stopped, 0.48% of genuine payments delayed (synthetic data).", []);
   } else await SCN[name](r);

@@ -122,6 +122,7 @@ Open **http://localhost:8600** at 1920 x 1080 and click a scenario:
 | **Digital arrest** (Kamala, 74) | FD closed yesterday, on a call with "CBI". She pastes account details and pays ₹4.8 lakh. Held in milliseconds, the app says "processing", her son is asked and says No, the officer sees the reasons and an 11-day-old receiving account, calls her, stops it. Money back. |
 | **Fake investment** (Rahul, 29) | No phone call. A ₹1,200 "profit" arrives from a stranger, then he pays ₹10,000 to a new account. Stopped at the first payment. |
 | **Genuine payment** | Rahul books a bike: ₹45,000 to a new dealer. Paid instantly, no pop-up. |
+| **Real emergency** (Kamala) | A genuine payment that looks like a scam: ₹2.5 lakh college fee, on a call with the college office, details pasted. Paused silently, her son taps "Yes, I know", released in about 7 seconds. |
 | **Security attacks** | Forged family replies (rejected, link locked), release without login (refused), a lone officer releasing ₹4.8 lakh (maker-checker request; self-approval refused), insider log edit (detected). |
 
 | Screen | URL |
